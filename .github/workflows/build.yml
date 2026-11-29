@@ -7,6 +7,10 @@ on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
@@ -84,6 +88,7 @@ jobs:
           name: jxl-rs-d-${{ matrix.artifact }}
           path: jxl-rs-d-${{ matrix.artifact }}.zip
           if-no-files-found: error
+          retention-days: 3
 
   release:
     name: GitHub Release
