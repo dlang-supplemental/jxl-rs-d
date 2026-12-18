@@ -75,12 +75,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ARCH_ARGS=()
           if [[ -n "${{ matrix.dub_arch }}" ]]; then
-            ARCH_ARGS=(--arch="${{ matrix.dub_arch }}")
+            dub build --compiler=ldc2 --arch="${{ matrix.dub_arch }}"
+            dub test --compiler=ldc2 --arch="${{ matrix.dub_arch }}"
+          else
+            dub build --compiler=ldc2
+            dub test --compiler=ldc2
           fi
-          dub build --compiler=ldc2 "${ARCH_ARGS[@]}"
-          dub test --compiler=ldc2 "${ARCH_ARGS[@]}"
 
       - name: Package bridge artifacts
         shell: bash
