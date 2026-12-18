@@ -11,12 +11,18 @@ targetName "jxl_rs_d"
 preBuildCommands `powershell -NoProfile -Command "cd jxl_rs_bridge; $$env:CARGO_TARGET_DIR = (Join-Path (Get-Location) 'target'); cargo build --release"` platform="windows"
 preBuildCommands "cd jxl_rs_bridge && CARGO_TARGET_DIR=\"${PACKAGE_DIR}/jxl_rs_bridge/target\" cargo build --release" platform="posix"
 
+// Windows: link the bridge import/static lib + Win32 deps Rust needs.
 lflags "/LIBPATH:${PACKAGE_DIR}/jxl_rs_bridge/target/release" platform="windows"
 libs "jxl_rs_bridge" platform="windows"
-libs "advapi32" "userenv" "ws2_32" "bcrypt" "ntdll" "user32" platform="windows"
+libs "advapi32" "userenv" "ws2_32" "bcrypt" "ntdll" "user32" "synchronization" platform="windows"
 
-lflags "-L${PACKAGE_DIR}/jxl_rs_bridge/target/release" platform="posix"
-libs "jxl_rs_bridge" "pthread" "dl" "m" platform="posix"
+// LDC multilib defaults to x64 even on windows-11-arm runners; force ARM64.
+dflags "-mtriple=aarch64-pc-windows-msvc" platform="windows-aarch64"
+
+// Posix: link the static archive explicitly. If both .a and .so/.dylib exist,
+// `-ljxl_rs_bridge` prefers the shared lib and tests fail without LD_LIBRARY_PATH.
+lflags "${PACKAGE_DIR}/jxl_rs_bridge/target/release/libjxl_rs_bridge.a" platform="posix"
+libs "pthread" "dl" "m" platform="posix"
 lflags "-framework" "Security" "-framework" "CoreFoundation" platform="osx"
 
 importPaths "source"

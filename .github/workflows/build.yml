@@ -30,10 +30,9 @@ jobs:
             artifact: windows-x86_64
           - os: windows-11-arm
             artifact: windows-aarch64
+            dub_arch: aarch64
           - os: macos-15
             artifact: macos-aarch64
-          - os: macos-13
-            artifact: macos-x86_64
 
     steps:
       - name: Checkout
@@ -47,12 +46,41 @@ jobs:
         with:
           compiler: ldc-latest
 
+      - name: Build + test (Windows ARM64)
+        if: matrix.dub_arch == 'aarch64' && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vswhere = @(
+            "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe",
+            "$env:ProgramFiles\Microsoft Visual Studio\Installer\vswhere.exe"
+          ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $vswhere) { throw 'vswhere.exe not found' }
+          $vsdev = & $vswhere -latest -products * -find '**/VsDevCmd.bat' | Select-Object -First 1
+          if (-not $vsdev) { throw 'VsDevCmd.bat not found' }
+          $bat = @"
+          call "$vsdev" -arch=arm64 -host_arch=amd64
+          if errorlevel 1 exit /b 1
+          dub build --compiler=ldc2 --arch=aarch64
+          if errorlevel 1 exit /b 1
+          dub test --compiler=ldc2 --arch=aarch64
+          "@
+          $p = Join-Path $env:RUNNER_TEMP 'jxl-rs-arm64.cmd'
+          [IO.File]::WriteAllText($p, $bat.Trim(), [System.Text.UTF8Encoding]::new($false))
+          cmd /c $p
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Build + test
+        if: matrix.dub_arch != 'aarch64' || runner.os != 'Windows'
         shell: bash
         run: |
           set -euo pipefail
-          dub build --compiler=ldc2
-          dub test --compiler=ldc2
+          ARCH_ARGS=()
+          if [[ -n "${{ matrix.dub_arch }}" ]]; then
+            ARCH_ARGS=(--arch="${{ matrix.dub_arch }}")
+          fi
+          dub build --compiler=ldc2 "${ARCH_ARGS[@]}"
+          dub test --compiler=ldc2 "${ARCH_ARGS[@]}"
 
       - name: Package bridge artifacts
         shell: bash
@@ -122,7 +150,7 @@ jobs:
             Prebuilt Rust bridge libraries for:
             - `linux-x86_64` / `linux-aarch64`
             - `windows-x86_64` / `windows-aarch64`
-            - `macos-x86_64` / `macos-aarch64`
+            - `macos-aarch64`
 
             ### Usage
             ```bash

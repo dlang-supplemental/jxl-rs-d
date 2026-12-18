@@ -36,7 +36,11 @@ dub test
 ```
 
 The `preBuildCommands` in `dub.sdl` compile `jxl_rs_bridge` (Rust `cdylib` /
-`staticlib`) before the D sources.
+`staticlib`) before the D sources. Posix consumers link the static
+`.a` so tests and apps do not need `LD_LIBRARY_PATH`.
+
+CI ships prebuilt bridge libraries for Linux (x86_64 / aarch64), Windows
+(x86_64 / aarch64), and macOS (aarch64 only).
 
 ## Layout
 

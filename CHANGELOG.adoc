@@ -1,5 +1,13 @@
 = Changelog
 
+== 2026-07-20 — CI link and platform fixes
+
+* Fix Linux tests by linking the Rust bridge statically
+* Fix Windows ARM64 builds (force LDC `aarch64` target)
+* Drop macOS Intel CI (`macos-x86_64` / `macos-13`)
+* Bump `actions/checkout` to v5 (Node 20 deprecation noise)
+* link:changelog-details/2026-07-20%20-%20ci%20link%20and%20platform%20fixes.adoc[Details]
+
 == 2026-07-17 — v0.1.1
 
 * Add `README.md` for DUB registry (alongside AsciiDoc README)

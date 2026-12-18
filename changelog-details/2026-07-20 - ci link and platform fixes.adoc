@@ -1,0 +1,26 @@
+= CI link and platform fixes
+
+== Summary
+
+CI failures were package / toolchain issues in `jxl-rs-d`, not missing
+architecture support in upstream `jxl-rs` (the Rust crate built on every
+failed runner).
+
+== Fixes
+
+* *Linux:* Prefer linking `libjxl_rs_bridge.a` instead of the shared
+  `.so`. With both present, the linker chose the `.so` and `dub test`
+  failed at runtime with `libjxl_rs_bridge.so: cannot open shared object
+  file`.
+* *Windows ARM64:* Force LDC/dub to `aarch64` (`-mtriple` + `--arch`).
+  On `windows-11-arm`, LDC multilib was compiling D as x64 while Cargo
+  produced an ARM64 bridge (`LNK4272` machine-type conflict).
+* *macOS Intel:* Dropped `macos-13` / `macos-x86_64` (runner scarcity /
+  deprecation). Ship `macos-aarch64` only.
+* *Actions:* Bump `actions/checkout` to v5 to reduce Node 20 deprecation
+  warnings from the workflow itself.
+
+== Out of scope
+
+iOS / Android need separate Rust triples and packaging; they do not reuse
+desktop macOS / Linux artifacts.
